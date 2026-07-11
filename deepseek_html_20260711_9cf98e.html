@@ -1,0 +1,1537 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <base target="_self">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GameVault — Платформа для инди-игр</title>
+    <meta name="description" content="GameVault — площадка для выкладки и скачивания инди-игр. Создавайте, публикуйте и делитесь своими играми.">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Orbitron:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --neon-cyan: #00f0ff;
+            --neon-purple: #a855f7;
+            --glass-bg: rgba(255, 255, 255, 0.04);
+            --glass-border: rgba(255, 255, 255, 0.08);
+        }
+        * { scroll-behavior: smooth; }
+        body {
+            font-family: 'Inter', sans-serif;
+            background: #06060f;
+            color: #e2e8f0;
+        }
+        .font-orbitron { font-family: 'Orbitron', monospace; }
+        .glass {
+            background: var(--glass-bg);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--glass-border);
+        }
+        .glass-card {
+            background: var(--glass-bg);
+            backdrop-filter: blur(8px);
+            border: 1px solid var(--glass-border);
+            transition: all 0.35s ease;
+        }
+        .glass-card:hover {
+            transform: translateY(-6px);
+            border-color: rgba(0, 240, 255, 0.3);
+            box-shadow: 0 16px 48px -12px rgba(0, 240, 255, 0.15);
+        }
+        .gradient-text {
+            background: linear-gradient(135deg, var(--neon-cyan), var(--neon-purple));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, var(--neon-cyan), #2563eb);
+            color: #06060f;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+        .btn-primary:hover {
+            transform: scale(1.04);
+            box-shadow: 0 0 32px rgba(0, 240, 255, 0.35);
+        }
+        .btn-primary:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+        .btn-outline {
+            border: 1px solid var(--neon-cyan);
+            color: var(--neon-cyan);
+            transition: all 0.3s ease;
+        }
+        .btn-outline:hover {
+            background: rgba(0, 240, 255, 0.1);
+            box-shadow: 0 0 20px rgba(0, 240, 255, 0.15);
+        }
+        .btn-danger {
+            background: linear-gradient(135deg, #ef4444, #dc2626);
+            color: white;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+        .btn-danger:hover {
+            transform: scale(1.04);
+            box-shadow: 0 0 32px rgba(239, 68, 68, 0.35);
+        }
+        .genre-tag {
+            background: rgba(0, 240, 255, 0.1);
+            color: var(--neon-cyan);
+            border: 1px solid rgba(0, 240, 255, 0.15);
+        }
+        .neon-divider {
+            height: 1px;
+            background: linear-gradient(90deg, transparent, var(--neon-cyan), var(--neon-purple), transparent);
+        }
+        .modal-overlay {
+            background: rgba(6, 6, 15, 0.85);
+            backdrop-filter: blur(8px);
+        }
+        .search-input {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: #e2e8f0;
+            transition: all 0.3s ease;
+        }
+        .search-input:focus {
+            border-color: var(--neon-cyan);
+            box-shadow: 0 0 20px rgba(0, 240, 255, 0.1);
+            outline: none;
+        }
+        .upload-area {
+            border: 2px dashed rgba(0, 240, 255, 0.2);
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        .upload-area:hover {
+            border-color: var(--neon-cyan);
+            background: rgba(0, 240, 255, 0.03);
+        }
+        .upload-area.disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+        .game-progress {
+            height: 4px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 2px;
+            overflow: hidden;
+        }
+        .game-progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, var(--neon-cyan), var(--neon-purple));
+            border-radius: 2px;
+            width: 0%;
+            transition: width 0.5s ease;
+        }
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-12px); }
+        }
+        .float-anim { animation: float 4s ease-in-out infinite; }
+        @media (max-width: 640px) {
+            .mobile-nav {
+                position: fixed;
+                top: 0; left: 0; right: 0; bottom: 0;
+                background: rgba(6, 6, 15, 0.98);
+                backdrop-filter: blur(20px);
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
+                gap: 2rem;
+                z-index: 50;
+                opacity: 0;
+                pointer-events: none;
+                transition: opacity 0.35s ease;
+            }
+            .mobile-nav.open {
+                opacity: 1;
+                pointer-events: all;
+            }
+        }
+        .animate-slide-up {
+            animation: slideUp 0.4s ease-out;
+        }
+        @keyframes slideUp {
+            from { transform: translateY(30px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        .line-clamp-2 {
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+        .auth-tab {
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        .auth-tab.active {
+            color: var(--neon-cyan);
+            border-bottom: 2px solid var(--neon-cyan);
+        }
+        .role-badge {
+            font-size: 0.6rem;
+            padding: 2px 8px;
+            border-radius: 20px;
+            text-transform: uppercase;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+        }
+        .role-badge.developer {
+            background: rgba(168, 85, 247, 0.2);
+            color: var(--neon-purple);
+            border: 1px solid rgba(168, 85, 247, 0.3);
+        }
+        .role-badge.player {
+            background: rgba(0, 240, 255, 0.1);
+            color: var(--neon-cyan);
+            border: 1px solid rgba(0, 240, 255, 0.2);
+        }
+        .stat-card {
+            transition: all 0.3s ease;
+        }
+        .stat-card:hover {
+            transform: translateY(-4px);
+            border-color: rgba(0, 240, 255, 0.3);
+        }
+        .empty-state {
+            opacity: 0.6;
+            transition: all 0.3s ease;
+        }
+        .delete-btn {
+            opacity: 0;
+            transition: all 0.3s ease;
+        }
+        .game-card:hover .delete-btn {
+            opacity: 1;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ─── HEADER ─── -->
+    <header id="home" class="fixed top-0 left-0 right-0 z-40 glass border-b border-white/5">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-18 flex items-center justify-between">
+            <a href="#home" class="flex items-center gap-2 group" id="logo-link">
+                <span class="text-2xl sm:text-3xl font-orbitron font-bold gradient-text">GV</span>
+                <span class="text-lg sm:text-xl font-orbitron font-semibold text-white/80 hidden sm:block">GameVault</span>
+            </a>
+
+            <nav class="hidden md:flex items-center gap-8" id="nav-list"></nav>
+
+            <div class="flex items-center gap-3">
+                <div id="user-profile" class="hidden flex items-center gap-3">
+                    <span id="user-name" class="text-sm text-white/80"></span>
+                    <span id="user-role-badge" class="role-badge"></span>
+                    <button id="logout-btn" class="text-white/40 hover:text-red-400 text-sm transition" title="Выйти">
+                        <i class="fas fa-sign-out-alt"></i>
+                    </button>
+                </div>
+                <button id="auth-btn" class="btn-primary px-4 py-2 rounded-xl text-sm font-medium">
+                    <i class="fas fa-user mr-1"></i> Войти
+                </button>
+                <button id="search-toggle" class="text-white/60 hover:text-white transition p-2" aria-label="Поиск">
+                    <i class="fas fa-search text-lg"></i>
+                </button>
+                <button id="mobile-menu-btn" class="md:hidden text-white/80 text-2xl p-1" aria-label="Меню">
+                    <i class="fas fa-bars"></i>
+                </button>
+            </div>
+        </div>
+
+        <div id="mobile-nav" class="mobile-nav md:hidden">
+            <button id="mobile-close" class="absolute top-6 right-6 text-white/60 hover:text-white text-3xl" aria-label="Закрыть меню">
+                <i class="fas fa-times"></i>
+            </button>
+            <div id="mobile-nav-list" class="flex flex-col items-center gap-8 text-xl"></div>
+            <div id="mobile-user-info" class="mt-4 text-center"></div>
+        </div>
+    </header>
+
+    <!-- ─── ПОИСКОВАЯ ПАНЕЛЬ ─── -->
+    <div id="search-panel" class="fixed top-16 left-0 right-0 z-30 glass border-b border-white/5 py-4 px-4 hidden" style="top: 64px;">
+        <div class="max-w-3xl mx-auto flex gap-3">
+            <input type="text" id="search-input" class="search-input flex-1 px-5 py-3 rounded-xl text-base" placeholder="Поиск игр по названию, жанру..." aria-label="Поиск игр">
+            <button id="search-close" class="text-white/40 hover:text-white px-3" aria-label="Закрыть поиск">
+                <i class="fas fa-times text-xl"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- ─── МОДАЛКА АВТОРИЗАЦИИ ─── -->
+    <div id="auth-modal" class="fixed inset-0 z-50 modal-overlay flex items-center justify-center p-4 hidden">
+        <div class="glass-card rounded-2xl max-w-md w-full p-6 sm:p-8 relative">
+            <button id="auth-close" class="absolute top-4 right-4 text-white/40 hover:text-white text-2xl" aria-label="Закрыть">
+                <i class="fas fa-times"></i>
+            </button>
+            
+            <div class="text-center mb-6">
+                <h3 id="auth-title" class="text-2xl font-bold text-white">Вход в аккаунт</h3>
+                <p id="auth-subtitle" class="text-white/40 text-sm mt-1">Войдите, чтобы получить доступ к платформе</p>
+            </div>
+
+            <div class="flex border-b border-white/10 mb-6">
+                <button class="auth-tab flex-1 py-2 text-center text-white/50 hover:text-white transition active" data-tab="login">Вход</button>
+                <button class="auth-tab flex-1 py-2 text-center text-white/50 hover:text-white transition" data-tab="register">Регистрация</button>
+            </div>
+
+            <form id="login-form" class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-white/60 mb-1.5">Email или логин</label>
+                    <input type="text" id="login-email" class="search-input w-full px-4 py-3 rounded-xl" placeholder="Введите email или логин" required>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-white/60 mb-1.5">Пароль</label>
+                    <input type="password" id="login-password" class="search-input w-full px-4 py-3 rounded-xl" placeholder="Введите пароль" required>
+                </div>
+                <button type="submit" class="btn-primary w-full py-3 rounded-xl text-base font-semibold">Войти</button>
+            </form>
+
+            <form id="register-form" class="space-y-4 hidden">
+                <div>
+                    <label class="block text-sm font-medium text-white/60 mb-1.5">Имя пользователя *</label>
+                    <input type="text" id="register-username" class="search-input w-full px-4 py-3 rounded-xl" placeholder="Придумайте логин" required>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-white/60 mb-1.5">Email *</label>
+                    <input type="email" id="register-email" class="search-input w-full px-4 py-3 rounded-xl" placeholder="example@mail.ru" required>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-white/60 mb-1.5">Пароль *</label>
+                    <input type="password" id="register-password" class="search-input w-full px-4 py-3 rounded-xl" placeholder="Минимум 6 символов" required minlength="6">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-white/60 mb-1.5">Роль *</label>
+                    <select id="register-role" class="search-input w-full px-4 py-3 rounded-xl" required>
+                        <option value="player">Игрок (только скачивание)</option>
+                        <option value="developer">Разработчик (загрузка игр)</option>
+                    </select>
+                </div>
+                <div class="flex items-center gap-3">
+                    <input type="checkbox" id="register-terms" required class="w-4 h-4 accent-cyan-400">
+                    <label for="register-terms" class="text-sm text-white/50">Я согласен с условиями использования *</label>
+                </div>
+                <button type="submit" class="btn-primary w-full py-3 rounded-xl text-base font-semibold">Создать аккаунт</button>
+            </form>
+
+            <div id="auth-error" class="hidden mt-4 p-3 bg-red-500/10 border border-red-500/30 rounded-xl text-red-400 text-sm text-center"></div>
+            <div id="auth-success" class="hidden mt-4 p-3 bg-green-500/10 border border-green-500/30 rounded-xl text-green-400 text-sm text-center"></div>
+        </div>
+    </div>
+
+    <!-- ─── HERO ─── -->
+    <section class="relative pt-28 pb-20 sm:pt-36 sm:pb-28 hero-bg overflow-hidden">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+            <div class="flex flex-col lg:flex-row items-center gap-12 lg:gap-16">
+                <div class="flex-1 text-center lg:text-left">
+                    <div class="inline-block px-4 py-1.5 rounded-full text-xs font-medium tracking-wider uppercase genre-tag mb-6">
+                        <i class="fas fa-rocket mr-2"></i>Платформа для инди-разработчиков
+                    </div>
+                    <h1 class="text-4xl sm:text-5xl lg:text-6xl font-extrabold leading-tight mb-6">
+                        Выкладывай свои<br>
+                        <span class="gradient-text">игры</span> и дари людям<br>
+                        <span class="gradient-text">скачивание</span>
+                    </h1>
+                    <p class="text-lg sm:text-xl text-white/50 max-w-xl mx-auto lg:mx-0 mb-10 leading-relaxed">
+                        GameVault — бесплатная площадка для публикации и распространения инди-игр. 
+                        Загрузи свою игру один раз — и миллионы игроков смогут её скачать.
+                    </p>
+                    <div class="flex flex-col sm:flex-row gap-4 justify-center lg:justify-start">
+                        <a href="#games" class="btn-primary px-8 py-3.5 rounded-xl text-center text-base inline-flex items-center justify-center gap-2">
+                            <i class="fas fa-gamepad"></i> Смотреть игры
+                        </a>
+                        <a href="#upload" id="upload-cta" class="btn-outline px-8 py-3.5 rounded-xl text-center text-base inline-flex items-center justify-center gap-2">
+                            <i class="fas fa-cloud-upload-alt"></i> Загрузить игру
+                        </a>
+                    </div>
+                    <div class="flex flex-wrap gap-6 mt-10 justify-center lg:justify-start text-white/40 text-sm" id="hero-stats">
+                        <span><i class="fas fa-download mr-1.5 text-cyan-400"></i> <span id="total-downloads">0</span> скачиваний</span>
+                        <span><i class="fas fa-gamepad mr-1.5 text-purple-400"></i> <span id="total-games">0</span> игр</span>
+                        <span><i class="fas fa-users mr-1.5 text-cyan-400"></i> <span id="total-developers">0</span> разработчиков</span>
+                    </div>
+                </div>
+                <div class="flex-1 flex justify-center lg:justify-end relative">
+                    <div class="relative w-72 h-72 sm:w-80 sm:h-80 lg:w-96 lg:h-96">
+                        <div class="absolute inset-0 bg-gradient-to-br from-cyan-500/20 to-purple-600/20 rounded-full blur-3xl"></div>
+                        <div class="relative w-full h-full flex items-center justify-center">
+                            <div class="w-56 h-56 sm:w-64 sm:h-64 rounded-2xl glass-card flex items-center justify-center float-anim">
+                                <i class="fas fa-ghost text-7xl sm:text-8xl text-white/20"></i>
+                                <span class="absolute font-orbitron text-8xl sm:text-9xl font-bold text-white/5">GV</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="neon-divider mt-16"></div>
+    </section>
+
+    <!-- ─── СТАТИСТИКА ─── -->
+    <section class="py-12">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center mb-8">
+                <h2 class="text-2xl sm:text-3xl font-bold">Статистика <span class="gradient-text">платформы</span></h2>
+            </div>
+            <div id="stats-grid" class="grid grid-cols-2 md:grid-cols-4 gap-6"></div>
+        </div>
+    </section>
+
+    <div class="neon-divider"></div>
+
+    <!-- ─── ИГРЫ ─── -->
+    <section id="games" class="py-16 sm:py-20">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center mb-12">
+                <h2 class="text-3xl sm:text-4xl font-extrabold mb-4">Все <span class="gradient-text">игры</span></h2>
+                <p class="text-white/40 max-w-xl mx-auto">Исследуйте уникальные инди-игры от разработчиков со всего мира.</p>
+            </div>
+
+            <div class="flex flex-wrap gap-3 justify-center mb-10" id="genre-filters"></div>
+
+            <div id="games-grid" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+
+            <div id="no-results" class="hidden text-center py-16 text-white/30">
+                <i class="fas fa-search text-5xl mb-4 opacity-40"></i>
+                <p class="text-xl">По вашему запросу ничего не найдено</p>
+                <button id="reset-search" class="mt-4 text-cyan-400 hover:underline text-sm">Сбросить фильтры</button>
+            </div>
+
+            <div id="empty-games" class="hidden text-center py-16 text-white/30">
+                <i class="fas fa-gamepad text-5xl mb-4 opacity-40"></i>
+                <p class="text-xl">Пока нет загруженных игр</p>
+                <p class="text-sm text-white/20 mt-2">Станьте разработчиком и загрузите свою первую игру!</p>
+            </div>
+        </div>
+    </section>
+
+    <div class="neon-divider"></div>
+
+    <!-- ─── ЗАГРУЗИТЬ ИГРУ ─── -->
+    <section id="upload" class="py-16 sm:py-20">
+        <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center mb-12">
+                <h2 class="text-3xl sm:text-4xl font-extrabold mb-4">Загрузить <span class="gradient-text">свою игру</span></h2>
+                <p class="text-white/40 max-w-xl mx-auto">Поделитесь своим творением с миром. Заполните форму и ваша игра появится на платформе.</p>
+                <div id="upload-restriction" class="mt-4 p-3 bg-yellow-500/10 border border-yellow-500/30 rounded-xl text-yellow-400 text-sm hidden">
+                    <i class="fas fa-lock mr-2"></i> Только разработчики могут загружать игры. 
+                    <a href="#" id="upload-role-link" class="text-cyan-400 hover:underline">Стать разработчиком</a>
+                </div>
+            </div>
+
+            <div class="glass-card rounded-2xl p-6 sm:p-10">
+                <form id="upload-form" class="space-y-6">
+                    <div class="grid sm:grid-cols-2 gap-5">
+                        <div>
+                            <label class="block text-sm font-medium text-white/60 mb-1.5">Название игры *</label>
+                            <input type="text" id="game-title" required class="search-input w-full px-4 py-3 rounded-xl" placeholder="Введите название">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-white/60 mb-1.5">Жанр *</label>
+                            <select id="game-genre" required class="search-input w-full px-4 py-3 rounded-xl">
+                                <option value="">Выберите жанр</option>
+                                <option value="Экшн">Экшн</option>
+                                <option value="Приключения">Приключения</option>
+                                <option value="Стратегия">Стратегия</option>
+                                <option value="Головоломка">Головоломка</option>
+                                <option value="Симулятор">Симулятор</option>
+                                <option value="RPG">RPG</option>
+                                <option value="Хоррор">Хоррор</option>
+                                <option value="Аркада">Аркада</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-white/60 mb-1.5">Описание игры *</label>
+                        <textarea id="game-description" rows="4" required class="search-input w-full px-4 py-3 rounded-xl resize-none" placeholder="Расскажите об игре: сюжет, особенности, системные требования..."></textarea>
+                    </div>
+                    <div class="grid sm:grid-cols-2 gap-5">
+                        <div>
+                            <label class="block text-sm font-medium text-white/60 mb-1.5">Версия</label>
+                            <input type="text" id="game-version" class="search-input w-full px-4 py-3 rounded-xl" placeholder="1.0.0" value="1.0.0">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-white/60 mb-1.5">Размер (МБ)</label>
+                            <input type="number" id="game-size" class="search-input w-full px-4 py-3 rounded-xl" placeholder="Например: 256" value="100">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-white/60 mb-1.5">Обложка игры</label>
+                        <div class="upload-area rounded-xl p-8 text-center" id="upload-area">
+                            <i class="fas fa-cloud-upload-alt text-4xl text-white/20 mb-3"></i>
+                            <p class="text-white/40 text-sm">Перетащите файл сюда или <span class="text-cyan-400">нажмите для выбора</span></p>
+                            <p class="text-white/20 text-xs mt-1">PNG, JPG, WebP — до 5 МБ</p>
+                            <input type="file" id="game-cover" accept="image/*" class="hidden">
+                            <div id="cover-preview" class="hidden mt-3"></div>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-white/60 mb-1.5">Файл игры (ZIP, EXE, APK) *</label>
+                        <div class="upload-area rounded-xl p-8 text-center" id="upload-file-area">
+                            <i class="fas fa-file-archive text-4xl text-white/20 mb-3"></i>
+                            <p class="text-white/40 text-sm">Перетащите файл сюда или <span class="text-cyan-400">нажмите для выбора</span></p>
+                            <p class="text-white/20 text-xs mt-1">ZIP, EXE, APK, DMG — до 500 МБ</p>
+                            <input type="file" id="game-file" class="hidden">
+                            <div id="file-preview" class="hidden mt-3 text-cyan-400 text-sm">
+                                <i class="fas fa-check-circle mr-1"></i> <span id="file-name"></span>
+                            </div>
+                        </div>
+                    </div>
+                    <div id="upload-progress" class="hidden">
+                        <div class="flex justify-between text-sm text-white/40 mb-1.5">
+                            <span>Загрузка...</span>
+                            <span id="progress-percent">0%</span>
+                        </div>
+                        <div class="game-progress">
+                            <div id="progress-bar" class="game-progress-bar"></div>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-3 pt-2">
+                        <input type="checkbox" id="agree-terms" required class="w-4 h-4 accent-cyan-400">
+                        <label for="agree-terms" class="text-sm text-white/50">Я подтверждаю, что имею права на распространение этой игры *</label>
+                    </div>
+                    <button type="submit" id="upload-submit-btn" class="btn-primary w-full py-3.5 rounded-xl text-base font-semibold flex items-center justify-center gap-2">
+                        <i class="fas fa-cloud-upload-alt"></i> Опубликовать игру
+                    </button>
+                </form>
+                <div id="upload-success" class="hidden text-center py-8">
+                    <i class="fas fa-check-circle text-5xl text-green-400 mb-4"></i>
+                    <h3 class="text-2xl font-bold text-white mb-2">Игра успешно опубликована!</h3>
+                    <p class="text-white/40">Ваша игра появилась в каталоге.</p>
+                    <button id="upload-more-btn" class="mt-4 text-cyan-400 hover:underline">Загрузить еще игру</button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <div class="neon-divider"></div>
+
+    <!-- ─── КОНТАКТЫ ─── -->
+    <section id="contact" class="py-16 sm:py-20">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center mb-12">
+                <h2 class="text-3xl sm:text-4xl font-extrabold mb-4">Свяжитесь с <span class="gradient-text">нами</span></h2>
+                <p class="text-white/40 max-w-xl mx-auto">Есть вопросы, предложения или нашли баг? Напишите нам — мы всегда на связи.</p>
+            </div>
+            <div class="flex flex-wrap justify-center gap-8" id="contact-cards"></div>
+        </div>
+    </section>
+
+    <!-- ─── ФУТЕР ─── -->
+    <footer class="glass border-t border-white/5 py-10">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex flex-col sm:flex-row items-center justify-between gap-4">
+                <div class="flex items-center gap-2">
+                    <span class="text-xl font-orbitron font-bold gradient-text">GV</span>
+                    <span class="text-white/40 text-sm">© 2025 GameVault. Все права защищены.</span>
+                </div>
+                <div class="flex gap-6 text-white/30 text-sm">
+                    <a href="#" class="hover:text-cyan-400 transition">Политика конфиденциальности</a>
+                    <a href="#" class="hover:text-cyan-400 transition">Условия использования</a>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- ─── МОДАЛКА ДЕТАЛЕЙ ИГРЫ ─── -->
+    <div id="game-modal" class="fixed inset-0 z-50 modal-overlay flex items-center justify-center p-4 hidden">
+        <div class="glass-card rounded-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-6 sm:p-8 relative">
+            <button id="modal-close" class="absolute top-4 right-4 text-white/40 hover:text-white text-2xl" aria-label="Закрыть">
+                <i class="fas fa-times"></i>
+            </button>
+            <div id="modal-content" class="space-y-5"></div>
+        </div>
+    </div>
+
+    <!-- ─── СКРИПТ ─── -->
+    <script>
+        // ══════════════════════════════════════════════
+        // 1. DATA LAYER
+        // ══════════════════════════════════════════════
+
+        const navItems = [
+            { label: "Главная", href: "#home" },
+            { label: "Игры", href: "#games" },
+            { label: "Загрузить", href: "#upload" },
+            { label: "Контакты", href: "#contact" }
+        ];
+
+        const contacts = [
+            { icon: "fa-envelope", title: "Email", value: "hello@gamevault.io", href: "mailto:hello@gamevault.io" },
+            { icon: "fa-telegram", title: "Telegram", value: "@gamevault_support", href: "https://t.me/gamevault_support" },
+            { icon: "fa-github", title: "GitHub", value: "github.com/gamevault", href: "https://github.com/gamevault" },
+            { icon: "fa-discord", title: "Discord", value: "GameVault Community", href: "https://discord.gg/gamevault" }
+        ];
+
+        // ══════════════════════════════════════════════
+        // 2. STATE
+        // ══════════════════════════════════════════════
+
+        let currentUser = null;
+        let games = [];
+        let currentGenre = "Все";
+        let searchQuery = "";
+        let nextGameId = 1;
+
+        // ══════════════════════════════════════════════
+        // 3. LOCAL STORAGE
+        // ══════════════════════════════════════════════
+
+        function loadData() {
+            const savedGames = localStorage.getItem('gamevault_games');
+            if (savedGames) {
+                games = JSON.parse(savedGames);
+                nextGameId = games.reduce((max, g) => Math.max(max, g.id), 0) + 1;
+            }
+
+            const savedUser = localStorage.getItem('gamevault_user');
+            if (savedUser) {
+                currentUser = JSON.parse(savedUser);
+            }
+
+            // Загружаем пользователей
+            const savedUsers = localStorage.getItem('gamevault_users');
+            if (!savedUsers) {
+                // Создаем тестового разработчика
+                const defaultUsers = [
+                    {
+                        id: 1,
+                        username: 'developer',
+                        email: 'dev@gamevault.io',
+                        password: 'dev123',
+                        role: 'developer'
+                    },
+                    {
+                        id: 2,
+                        username: 'player',
+                        email: 'player@gamevault.io',
+                        password: 'player123',
+                        role: 'player'
+                    }
+                ];
+                localStorage.setItem('gamevault_users', JSON.stringify(defaultUsers));
+            }
+        }
+
+        function saveGames() {
+            localStorage.setItem('gamevault_games', JSON.stringify(games));
+        }
+
+        function saveUser(user) {
+            localStorage.setItem('gamevault_user', JSON.stringify(user));
+        }
+
+        function getUsers() {
+            return JSON.parse(localStorage.getItem('gamevault_users') || '[]');
+        }
+
+        function saveUsers(users) {
+            localStorage.setItem('gamevault_users', JSON.stringify(users));
+        }
+
+        // ══════════════════════════════════════════════
+        // 4. RENDER FUNCTIONS
+        // ══════════════════════════════════════════════
+
+        function renderNav(items) {
+            return items.map(i =>
+                `<a href="${i.href}" class="text-white/70 hover:text-white transition text-sm font-medium tracking-wide nav-link">${i.label}</a>`
+            ).join("");
+        }
+
+        function renderMobileNav(items) {
+            return items.map(i =>
+                `<a href="${i.href}" class="text-white/70 hover:text-white transition text-2xl font-medium nav-link">${i.label}</a>`
+            ).join("");
+        }
+
+        function renderStats() {
+            const totalGames = games.length;
+            const totalDownloads = games.reduce((sum, g) => sum + g.downloads, 0);
+            const developers = new Set(games.map(g => g.developer)).size;
+            
+            const stats = [
+                { icon: "fa-download", value: totalDownloads.toLocaleString(), label: "Скачиваний" },
+                { icon: "fa-gamepad", value: totalGames, label: "Игр в каталоге" },
+                { icon: "fa-users", value: developers || 0, label: "Разработчиков" },
+                { icon: "fa-star", value: games.length ? (games.reduce((sum, g) => sum + g.rating, 0) / games.length).toFixed(1) : "0", label: "Рейтинг платформы" }
+            ];
+
+            document.getElementById("stats-grid").innerHTML = stats.map(s =>
+                `<div class="glass-card rounded-xl p-5 sm:p-6 text-center stat-card">
+                    <i class="fas ${s.icon} text-2xl sm:text-3xl text-cyan-400 mb-2"></i>
+                    <div class="text-2xl sm:text-3xl font-bold text-white">${s.value}</div>
+                    <div class="text-xs sm:text-sm text-white/40 mt-1">${s.label}</div>
+                </div>`
+            ).join("");
+
+            // Обновляем hero статистику
+            document.getElementById("total-downloads").textContent = totalDownloads.toLocaleString();
+            document.getElementById("total-games").textContent = totalGames;
+            document.getElementById("total-developers").textContent = developers || 0;
+        }
+
+        function renderGenreFilters() {
+            const genres = ["Все", ...new Set(games.map(g => g.genre))];
+            document.getElementById("genre-filters").innerHTML = genres.map(g =>
+                `<button class="genre-filter px-5 py-2 rounded-full text-sm font-medium transition border cursor-pointer
+                    ${g === currentGenre ? 'bg-cyan-400/20 text-cyan-300 border-cyan-400/40' : 'bg-white/5 text-white/60 border-white/10 hover:bg-white/10 hover:text-white'}"
+                    data-genre="${g}">${g}</button>`
+            ).join("");
+        }
+
+        function renderGames() {
+            let filtered = games;
+
+            if (currentGenre !== "Все") {
+                filtered = filtered.filter(g => g.genre === currentGenre);
+            }
+
+            if (searchQuery) {
+                filtered = filtered.filter(g =>
+                    g.title.toLowerCase().includes(searchQuery) ||
+                    g.genre.toLowerCase().includes(searchQuery) ||
+                    g.description.toLowerCase().includes(searchQuery)
+                );
+            }
+
+            const grid = document.getElementById("games-grid");
+            const noResults = document.getElementById("no-results");
+            const emptyGames = document.getElementById("empty-games");
+
+            if (games.length === 0) {
+                grid.innerHTML = "";
+                noResults.classList.add("hidden");
+                emptyGames.classList.remove("hidden");
+                return;
+            }
+
+            emptyGames.classList.add("hidden");
+
+            if (filtered.length === 0) {
+                grid.innerHTML = "";
+                noResults.classList.remove("hidden");
+            } else {
+                grid.innerHTML = filtered.map(g =>
+                    `<article class="glass-card rounded-2xl overflow-hidden cursor-pointer game-card" data-id="${g.id}">
+                        <div class="relative overflow-hidden aspect-[3/2]">
+                            <img src="${g.image || 'https://picsum.photos/600/400?random=' + g.id}" alt="${g.title}" loading="lazy" class="w-full h-full object-cover transition duration-500 hover:scale-110">
+                            <span class="absolute top-3 left-3 genre-tag text-xs px-3 py-1 rounded-full">${g.genre}</span>
+                            <span class="absolute top-3 right-3 bg-black/50 backdrop-blur text-white text-xs px-2.5 py-1 rounded-full flex items-center gap-1">
+                                <i class="fas fa-star text-yellow-400 text-xs"></i> ${g.rating.toFixed(1)}
+                            </span>
+                            ${currentUser && currentUser.role === 'developer' && currentUser.username === g.developer ? 
+                                `<button class="delete-btn absolute bottom-3 right-3 bg-red-500/80 hover:bg-red-600 text-white text-xs px-3 py-1.5 rounded-full transition" data-id="${g.id}">
+                                    <i class="fas fa-trash mr-1"></i> Удалить
+                                </button>` : ''
+                            }
+                        </div>
+                        <div class="p-5">
+                            <h3 class="text-lg font-bold text-white mb-1.5">${g.title}</h3>
+                            <p class="text-white/40 text-sm leading-relaxed mb-4 line-clamp-2">${g.description}</p>
+                            <div class="flex items-center justify-between text-sm">
+                                <span class="text-white/30"><i class="fas fa-download mr-1 text-cyan-400/60"></i> ${g.downloads.toLocaleString()}</span>
+                                <span class="text-white/30"><i class="fas fa-hdd mr-1 text-purple-400/60"></i> ${g.size}</span>
+                            </div>
+                            <div class="mt-4 pt-4 border-t border-white/5 flex gap-2">
+                                <button class="download-btn flex-1 bg-white/10 hover:bg-cyan-400/20 text-white hover:text-cyan-300 py-2.5 rounded-xl text-sm font-medium transition flex items-center justify-center gap-2" data-id="${g.id}">
+                                    <i class="fas fa-download"></i> Скачать
+                                </button>
+                                <button class="details-btn w-10 h-10 bg-white/5 hover:bg-white/10 rounded-xl text-white/50 hover:text-white transition flex items-center justify-center" data-id="${g.id}">
+                                    <i class="fas fa-info"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </article>`
+                ).join("");
+                noResults.classList.add("hidden");
+            }
+        }
+
+        function renderContactCards() {
+            document.getElementById("contact-cards").innerHTML = contacts.map(c =>
+                `<a href="${c.href}" target="_blank" rel="noopener"
+                    class="glass-card rounded-xl p-6 sm:p-8 flex flex-col items-center gap-3 min-w-[180px] group">
+                    <i class="fas ${c.icon} text-3xl text-cyan-400 group-hover:scale-110 transition"></i>
+                    <span class="text-white font-semibold">${c.title}</span>
+                    <span class="text-white/40 text-sm text-center">${c.value}</span>
+                </a>`
+            ).join("");
+        }
+
+        function renderModalContent(game) {
+            return `
+                <div class="aspect-[3/2] rounded-xl overflow-hidden">
+                    <img src="${game.image || 'https://picsum.photos/600/400?random=' + game.id}" alt="${game.title}" class="w-full h-full object-cover">
+                </div>
+                <div>
+                    <div class="flex items-center gap-2 mb-1">
+                        <span class="genre-tag text-xs px-3 py-1 rounded-full">${game.genre}</span>
+                        <span class="text-yellow-400 text-sm flex items-center gap-1"><i class="fas fa-star"></i>${game.rating.toFixed(1)}</span>
+                    </div>
+                    <h3 class="text-2xl font-bold text-white">${game.title}</h3>
+                    <p class="text-white/30 text-xs mt-1">Разработчик: ${game.developer}</p>
+                </div>
+                <p class="text-white/50 text-sm leading-relaxed">${game.description}</p>
+                <div class="grid grid-cols-3 gap-3 text-center text-sm">
+                    <div class="bg-white/5 rounded-xl p-3">
+                        <div class="text-white font-semibold">${game.size}</div>
+                        <div class="text-white/30 text-xs">Размер</div>
+                    </div>
+                    <div class="bg-white/5 rounded-xl p-3">
+                        <div class="text-white font-semibold">v${game.version}</div>
+                        <div class="text-white/30 text-xs">Версия</div>
+                    </div>
+                    <div class="bg-white/5 rounded-xl p-3">
+                        <div class="text-white font-semibold">${game.downloads.toLocaleString()}</div>
+                        <div class="text-white/30 text-xs">Скачиваний</div>
+                    </div>
+                </div>
+                <button class="download-btn w-full btn-primary py-3 rounded-xl text-base font-semibold flex items-center justify-center gap-2" data-id="${game.id}">
+                    <i class="fas fa-download"></i> Скачать игру
+                </button>
+            `;
+        }
+
+        function updateUI() {
+            renderStats();
+            renderGenreFilters();
+            renderGames();
+            updateAuthUI();
+            updateUploadAccess();
+        }
+
+        // ══════════════════════════════════════════════
+        // 5. AUTH FUNCTIONS
+        // ══════════════════════════════════════════════
+
+        function updateAuthUI() {
+            const authBtn = document.getElementById("auth-btn");
+            const userProfile = document.getElementById("user-profile");
+            const userName = document.getElementById("user-name");
+            const userRoleBadge = document.getElementById("user-role-badge");
+            const mobileUserInfo = document.getElementById("mobile-user-info");
+
+            if (currentUser) {
+                authBtn.classList.add("hidden");
+                userProfile.classList.remove("hidden");
+                userName.textContent = currentUser.username;
+                userRoleBadge.textContent = currentUser.role === 'developer' ? 'Разработчик' : 'Игрок';
+                userRoleBadge.className = `role-badge ${currentUser.role === 'developer' ? 'developer' : 'player'}`;
+                
+                mobileUserInfo.innerHTML = `
+                    <div class="text-white/80 text-sm">${currentUser.username}</div>
+                    <div class="role-badge ${currentUser.role === 'developer' ? 'developer' : 'player'}">${currentUser.role === 'developer' ? 'Разработчик' : 'Игрок'}</div>
+                    <button id="mobile-logout" class="text-red-400/60 hover:text-red-400 text-sm mt-2">Выйти</button>
+                `;
+                
+                const mobileLogout = document.getElementById("mobile-logout");
+                if (mobileLogout) {
+                    mobileLogout.addEventListener("click", logout);
+                }
+            } else {
+                authBtn.classList.remove("hidden");
+                userProfile.classList.add("hidden");
+                mobileUserInfo.innerHTML = '';
+            }
+        }
+
+        function updateUploadAccess() {
+            const uploadForm = document.getElementById("upload-form");
+            const uploadRestriction = document.getElementById("upload-restriction");
+            const uploadSubmitBtn = document.getElementById("upload-submit-btn");
+            const uploadAreas = document.querySelectorAll(".upload-area");
+
+            if (!currentUser) {
+                uploadRestriction.classList.remove("hidden");
+                uploadRestriction.innerHTML = `
+                    <i class="fas fa-lock mr-2"></i> Войдите в аккаунт, чтобы загружать игры.
+                    <a href="#" id="upload-login-link" class="text-cyan-400 hover:underline">Войти</a>
+                `;
+                uploadForm.classList.add("hidden");
+                uploadSubmitBtn.disabled = true;
+                uploadAreas.forEach(el => el.classList.add("disabled"));
+                document.getElementById("upload-success").classList.add("hidden");
+                
+                const loginLink = document.getElementById("upload-login-link");
+                if (loginLink) {
+                    loginLink.addEventListener("click", (e) => {
+                        e.preventDefault();
+                        openAuthModal();
+                    });
+                }
+            } else if (currentUser.role !== 'developer') {
+                uploadRestriction.classList.remove("hidden");
+                uploadRestriction.innerHTML = `
+                    <i class="fas fa-lock mr-2"></i> Только разработчики могут загружать игры. 
+                    <a href="#" id="upload-role-link" class="text-cyan-400 hover:underline">Стать разработчиком</a>
+                `;
+                uploadForm.classList.add("hidden");
+                uploadSubmitBtn.disabled = true;
+                uploadAreas.forEach(el => el.classList.add("disabled"));
+                document.getElementById("upload-success").classList.add("hidden");
+                
+                const roleLink = document.getElementById("upload-role-link");
+                if (roleLink) {
+                    roleLink.addEventListener("click", (e) => {
+                        e.preventDefault();
+                        upgradeToDeveloper();
+                    });
+                }
+            } else {
+                uploadRestriction.classList.add("hidden");
+                uploadForm.classList.remove("hidden");
+                uploadSubmitBtn.disabled = false;
+                uploadAreas.forEach(el => el.classList.remove("disabled"));
+            }
+        }
+
+        function upgradeToDeveloper() {
+            if (!currentUser) return;
+            
+            const users = getUsers();
+            const userIndex = users.findIndex(u => u.id === currentUser.id);
+            if (userIndex !== -1) {
+                users[userIndex].role = 'developer';
+                saveUsers(users);
+                currentUser.role = 'developer';
+                saveUser(currentUser);
+                updateUI();
+                showAuthSuccess("Вы стали разработчиком! Теперь вы можете загружать игры.");
+            }
+        }
+
+        function openAuthModal() {
+            document.getElementById("auth-modal").classList.remove("hidden");
+            document.body.style.overflow = "hidden";
+            document.getElementById("auth-error").classList.add("hidden");
+            document.getElementById("auth-success").classList.add("hidden");
+            document.getElementById("login-form").classList.remove("hidden");
+            document.getElementById("register-form").classList.add("hidden");
+            document.querySelectorAll(".auth-tab").forEach(t => t.classList.remove("active"));
+            document.querySelector('.auth-tab[data-tab="login"]').classList.add("active");
+            document.getElementById("auth-title").textContent = "Вход в аккаунт";
+            document.getElementById("auth-subtitle").textContent = "Войдите, чтобы получить доступ к платформе";
+        }
+
+        function closeAuthModal() {
+            document.getElementById("auth-modal").classList.add("hidden");
+            document.body.style.overflow = "";
+        }
+
+        function showAuthError(message) {
+            const el = document.getElementById("auth-error");
+            el.textContent = message;
+            el.classList.remove("hidden");
+            document.getElementById("auth-success").classList.add("hidden");
+        }
+
+        function showAuthSuccess(message) {
+            const el = document.getElementById("auth-success");
+            el.textContent = message;
+            el.classList.remove("hidden");
+            document.getElementById("auth-error").classList.add("hidden");
+        }
+
+        function login(email, password) {
+            const users = getUsers();
+            const user = users.find(u => 
+                (u.email === email || u.username === email) && u.password === password
+            );
+            
+            if (user) {
+                currentUser = { ...user };
+                delete currentUser.password;
+                saveUser(currentUser);
+                closeAuthModal();
+                updateUI();
+                showNotification("Добро пожаловать, " + user.username + "!", "success");
+                return true;
+            } else {
+                showAuthError("Неверный email/логин или пароль");
+                return false;
+            }
+        }
+
+        function register(username, email, password, role) {
+            const users = getUsers();
+            
+            if (users.find(u => u.username === username)) {
+                showAuthError("Пользователь с таким именем уже существует");
+                return false;
+            }
+            
+            if (users.find(u => u.email === email)) {
+                showAuthError("Пользователь с таким email уже существует");
+                return false;
+            }
+            
+            const newUser = {
+                id: Date.now(),
+                username,
+                email,
+                password,
+                role
+            };
+            
+            users.push(newUser);
+            saveUsers(users);
+            
+            currentUser = { ...newUser };
+            delete currentUser.password;
+            saveUser(currentUser);
+            closeAuthModal();
+            updateUI();
+            showNotification("Аккаунт создан! Добро пожаловать, " + username + "!", "success");
+            return true;
+        }
+
+        function logout() {
+            currentUser = null;
+            localStorage.removeItem('gamevault_user');
+            updateUI();
+            showNotification("Вы вышли из аккаунта", "info");
+            document.getElementById("mobile-nav").classList.remove("open");
+        }
+
+        // ══════════════════════════════════════════════
+        // 6. GAME FUNCTIONS
+        // ══════════════════════════════════════════════
+
+        function addGame(title, genre, description, version, size, image, file) {
+            const newGame = {
+                id: nextGameId++,
+                title,
+                genre,
+                description,
+                image: image || `https://picsum.photos/600/400?random=${nextGameId}`,
+                size: size + " МБ",
+                rating: 0,
+                downloads: 0,
+                version: version || "1.0.0",
+                developer: currentUser ? currentUser.username : "Unknown",
+                uploadDate: new Date().toISOString()
+            };
+            
+            games.push(newGame);
+            saveGames();
+            updateUI();
+            return newGame;
+        }
+
+        function deleteGame(id) {
+            if (!currentUser) return false;
+            
+            const game = games.find(g => g.id === id);
+            if (!game) return false;
+            
+            if (currentUser.role === 'developer' && currentUser.username === game.developer) {
+                games = games.filter(g => g.id !== id);
+                saveGames();
+                updateUI();
+                showNotification("Игра удалена", "info");
+                return true;
+            }
+            return false;
+        }
+
+        function downloadGame(id) {
+            const game = games.find(g => g.id === id);
+            if (!game) return;
+            
+            game.downloads += 1;
+            game.rating = Math.min(5, game.rating + 0.01);
+            saveGames();
+            updateUI();
+            
+            startDownload(game);
+        }
+
+        function startDownload(game) {
+            const notif = document.createElement("div");
+            notif.className = "fixed bottom-6 right-6 z-50 glass-card rounded-xl p-4 pr-12 shadow-2xl border-cyan-400/30 animate-slide-up";
+            notif.style.background = "rgba(6,6,15,0.95)";
+            notif.style.maxWidth = "340px";
+            notif.innerHTML = `
+                <div class="flex items-center gap-3">
+                    <i class="fas fa-check-circle text-2xl text-green-400"></i>
+                    <div>
+                        <div class="text-white font-medium text-sm">Скачивание начато!</div>
+                        <div class="text-white/40 text-xs mt-0.5">${game.title} — ${game.size}</div>
+                    </div>
+                </div>
+                <button class="absolute top-3 right-3 text-white/30 hover:text-white notif-close">
+                    <i class="fas fa-times"></i>
+                </button>
+                <div class="mt-3 game-progress">
+                    <div class="game-progress-bar" style="width:0%"></div>
+                </div>
+                <div class="text-right text-xs text-white/30 mt-1 download-percent">0%</div>
+            `;
+            document.body.appendChild(notif);
+
+            let p = 0;
+            const bar = notif.querySelector(".game-progress-bar");
+            const perc = notif.querySelector(".download-percent");
+            const interval = setInterval(() => {
+                p += Math.floor(Math.random() * 6) + 1;
+                if (p > 100) p = 100;
+                bar.style.width = p + "%";
+                perc.textContent = p + "%";
+                if (p === 100) {
+                    clearInterval(interval);
+                    setTimeout(() => {
+                        notif.style.opacity = "0";
+                        notif.style.transition = "opacity 0.5s";
+                        setTimeout(() => notif.remove(), 500);
+                    }, 2000);
+                }
+            }, 200);
+
+            notif.querySelector(".notif-close").addEventListener("click", function() {
+                clearInterval(interval);
+                notif.remove();
+            });
+
+            setTimeout(() => {
+                clearInterval(interval);
+                if (notif.parentNode) {
+                    notif.style.opacity = "0";
+                    notif.style.transition = "opacity 0.5s";
+                    setTimeout(() => notif.remove(), 500);
+                }
+            }, 7000);
+        }
+
+        function showNotification(message, type = "info") {
+            const notif = document.createElement("div");
+            const colors = {
+                success: "border-green-400/30",
+                info: "border-cyan-400/30",
+                error: "border-red-400/30"
+            };
+            const icons = {
+                success: "fa-check-circle text-green-400",
+                info: "fa-info-circle text-cyan-400",
+                error: "fa-exclamation-circle text-red-400"
+            };
+            
+            notif.className = `fixed bottom-6 right-6 z-50 glass-card rounded-xl p-4 shadow-2xl ${colors[type]} animate-slide-up`;
+            notif.style.background = "rgba(6,6,15,0.95)";
+            notif.style.maxWidth = "340px";
+            notif.innerHTML = `
+                <div class="flex items-center gap-3">
+                    <i class="fas ${icons[type]} text-2xl"></i>
+                    <div class="text-white text-sm">${message}</div>
+                </div>
+                <button class="absolute top-3 right-3 text-white/30 hover:text-white" onclick="this.parentElement.remove()">
+                    <i class="fas fa-times"></i>
+                </button>
+            `;
+            document.body.appendChild(notif);
+            
+            setTimeout(() => {
+                if (notif.parentNode) {
+                    notif.style.opacity = "0";
+                    notif.style.transition = "opacity 0.5s";
+                    setTimeout(() => notif.remove(), 500);
+                }
+            }, 5000);
+        }
+
+        // ══════════════════════════════════════════════
+        // 7. MOUNT
+        // ══════════════════════════════════════════════
+
+        loadData();
+        document.getElementById("nav-list").innerHTML = renderNav(navItems);
+        document.getElementById("mobile-nav-list").innerHTML = renderMobileNav(navItems);
+        renderContactCards();
+        updateUI();
+
+        // ══════════════════════════════════════════════
+        // 8. EVENT DELEGATION
+        // ══════════════════════════════════════════════
+
+        document.addEventListener("click", function(e) {
+            // ---- Навигация ----
+            const navLink = e.target.closest(".nav-link");
+            if (navLink) {
+                e.preventDefault();
+                const href = navLink.getAttribute("href");
+                if (href && href.startsWith("#")) {
+                    const target = document.querySelector(href);
+                    if (target) {
+                        target.scrollIntoView({ behavior: "smooth" });
+                    }
+                }
+                document.getElementById("mobile-nav").classList.remove("open");
+                return;
+            }
+
+            // ---- Логотип ----
+            if (e.target.closest("#logo-link")) {
+                e.preventDefault();
+                window.scrollTo({ top: 0, behavior: "smooth" });
+                return;
+            }
+
+            // ---- Фильтр жанров ----
+            const filterBtn = e.target.closest(".genre-filter");
+            if (filterBtn) {
+                e.preventDefault();
+                currentGenre = filterBtn.dataset.genre;
+                renderGenreFilters();
+                renderGames();
+                return;
+            }
+
+            // ---- Скачать ----
+            const downloadBtn = e.target.closest(".download-btn");
+            if (downloadBtn) {
+                e.preventDefault();
+                const id = parseInt(downloadBtn.dataset.id);
+                downloadGame(id);
+                return;
+            }
+
+            // ---- Детали ----
+            const detailsBtn = e.target.closest(".details-btn");
+            if (detailsBtn) {
+                e.preventDefault();
+                const id = parseInt(detailsBtn.dataset.id);
+                const game = games.find(g => g.id === id);
+                if (game) {
+                    document.getElementById("modal-content").innerHTML = renderModalContent(game);
+                    document.getElementById("game-modal").classList.remove("hidden");
+                    document.body.style.overflow = "hidden";
+                }
+                return;
+            }
+
+            // ---- Карточка игры ----
+            const gameCard = e.target.closest(".game-card");
+            if (gameCard && !e.target.closest(".download-btn") && !e.target.closest(".details-btn") && !e.target.closest(".delete-btn")) {
+                e.preventDefault();
+                const id = parseInt(gameCard.dataset.id);
+                const game = games.find(g => g.id === id);
+                if (game) {
+                    document.getElementById("modal-content").innerHTML = renderModalContent(game);
+                    document.getElementById("game-modal").classList.remove("hidden");
+                    document.body.style.overflow = "hidden";
+                }
+                return;
+            }
+
+            // ---- Удалить игру ----
+            const deleteBtn = e.target.closest(".delete-btn");
+            if (deleteBtn) {
+                e.preventDefault();
+                const id = parseInt(deleteBtn.dataset.id);
+                if (confirm("Вы уверены, что хотите удалить эту игру?")) {
+                    deleteGame(id);
+                }
+                return;
+            }
+
+            // ---- Модалка ----
+            if (e.target.closest("#modal-close") || e.target.closest("#game-modal") && !e.target.closest(".glass-card")) {
+                document.getElementById("game-modal").classList.add("hidden");
+                document.body.style.overflow = "";
+                return;
+            }
+
+            // ---- Мобильное меню ----
+            if (e.target.closest("#mobile-menu-btn")) {
+                e.preventDefault();
+                document.getElementById("mobile-nav").classList.add("open");
+                return;
+            }
+            if (e.target.closest("#mobile-close")) {
+                e.preventDefault();
+                document.getElementById("mobile-nav").classList.remove("open");
+                return;
+            }
+
+            // ---- Поиск ----
+            if (e.target.closest("#search-toggle")) {
+                e.preventDefault();
+                const panel = document.getElementById("search-panel");
+                panel.classList.toggle("hidden");
+                if (!panel.classList.contains("hidden")) {
+                    setTimeout(() => document.getElementById("search-input").focus(), 100);
+                }
+                return;
+            }
+            if (e.target.closest("#search-close")) {
+                e.preventDefault();
+                document.getElementById("search-panel").classList.add("hidden");
+                document.getElementById("search-input").value = "";
+                searchQuery = "";
+                renderGames();
+                return;
+            }
+
+            // ---- Сброс поиска ----
+            if (e.target.closest("#reset-search")) {
+                e.preventDefault();
+                currentGenre = "Все";
+                searchQuery = "";
+                document.getElementById("search-input").value = "";
+                renderGenreFilters();
+                renderGames();
+                return;
+            }
+
+            // ---- Авторизация ----
+            if (e.target.closest("#auth-btn")) {
+                e.preventDefault();
+                openAuthModal();
+                return;
+            }
+            if (e.target.closest("#auth-close")) {
+                e.preventDefault();
+                closeAuthModal();
+                return;
+            }
+
+            // ---- Вкладки авторизации ----
+            const authTab = e.target.closest(".auth-tab");
+            if (authTab) {
+                e.preventDefault();
+                const tab = authTab.dataset.tab;
+                document.querySelectorAll(".auth-tab").forEach(t => t.classList.remove("active"));
+                authTab.classList.add("active");
+                
+                if (tab === "login") {
+                    document.getElementById("login-form").classList.remove("hidden");
+                    document.getElementById("register-form").classList.add("hidden");
+                    document.getElementById("auth-title").textContent = "Вход в аккаунт";
+                    document.getElementById("auth-subtitle").textContent = "Войдите, чтобы получить доступ к платформе";
+                } else {
+                    document.getElementById("login-form").classList.add("hidden");
+                    document.getElementById("register-form").classList.remove("hidden");
+                    document.getElementById("auth-title").textContent = "Регистрация";
+                    document.getElementById("auth-subtitle").textContent = "Создайте аккаунт, чтобы начать";
+                }
+                document.getElementById("auth-error").classList.add("hidden");
+                document.getElementById("auth-success").classList.add("hidden");
+                return;
+            }
+
+            // ---- Выход ----
+            if (e.target.closest("#logout-btn")) {
+                e.preventDefault();
+                logout();
+                return;
+            }
+
+            // ---- Загрузить еще ----
+            if (e.target.closest("#upload-more-btn")) {
+                e.preventDefault();
+                document.getElementById("upload-form").classList.remove("hidden");
+                document.getElementById("upload-success").classList.add("hidden");
+                document.getElementById("upload-progress").classList.add("hidden");
+                document.getElementById("upload-form").reset();
+                document.getElementById("cover-preview").classList.add("hidden");
+                document.getElementById("file-preview").classList.add("hidden");
+                return;
+            }
+        });
+
+        // ---- Поиск ----
+        document.getElementById("search-input").addEventListener("input", function() {
+            searchQuery = this.value.trim().toLowerCase();
+            renderGames();
+        });
+
+        // ---- Загрузка файлов ----
+        document.getElementById("upload-area").addEventListener("click", function() {
+            if (!currentUser || currentUser.role !== 'developer') return;
+            document.getElementById("game-cover").click();
+        });
+
+        document.getElementById("upload-file-area").addEventListener("click", function() {
+            if (!currentUser || currentUser.role !== 'developer') return;
+            document.getElementById("game-file").click();
+        });
+
+        document.getElementById("game-cover").addEventListener("change", function(e) {
+            if (this.files && this.files[0]) {
+                const reader = new FileReader();
+                reader.onload = function(ev) {
+                    const preview = document.getElementById("cover-preview");
+                    preview.innerHTML = `<img src="${ev.target.result}" class="max-h-32 mx-auto rounded-lg">`;
+                    preview.classList.remove("hidden");
+                };
+                reader.readAsDataURL(this.files[0]);
+            }
+        });
+
+        document.getElementById("game-file").addEventListener("change", function(e) {
+            if (this.files && this.files[0]) {
+                const preview = document.getElementById("file-preview");
+                document.getElementById("file-name").textContent = this.files[0].name;
+                preview.classList.remove("hidden");
+            }
+        });
+
+        // ---- Drag & drop ----
+        ["upload-area", "upload-file-area"].forEach(id => {
+            const el = document.getElementById(id);
+            el.addEventListener("dragover", e => {
+                e.preventDefault();
+                if (!currentUser || currentUser.role !== 'developer') return;
+                el.style.borderColor = "#00f0ff";
+                el.style.background = "rgba(0,240,255,0.05)";
+            });
+            el.addEventListener("dragleave", () => {
+                el.style.borderColor = "rgba(0,240,255,0.2)";
+                el.style.background = "transparent";
+            });
+            el.addEventListener("drop", e => {
+                e.preventDefault();
+                el.style.borderColor = "rgba(0,240,255,0.2)";
+                el.style.background = "transparent";
+                if (!currentUser || currentUser.role !== 'developer') return;
+                const files = e.dataTransfer.files;
+                if (files.length) {
+                    const input = id === "upload-area" ? document.getElementById("game-cover") : document.getElementById("game-file");
+                    input.files = files;
+                    if (id === "upload-area") {
+                        const reader = new FileReader();
+                        reader.onload = function(ev) {
+                            const preview = document.getElementById("cover-preview");
+                            preview.innerHTML = `<img src="${ev.target.result}" class="max-h-32 mx-auto rounded-lg">`;
+                            preview.classList.remove("hidden");
+                        };
+                        reader.readAsDataURL(files[0]);
+                    } else {
+                        document.getElementById("file-name").textContent = files[0].name;
+                        document.getElementById("file-preview").classList.remove("hidden");
+                    }
+                }
+            });
+        });
+
+        // ---- Форма загрузки ----
+        document.getElementById("upload-form").addEventListener("submit", function(e) {
+            e.preventDefault();
+            if (!currentUser || currentUser.role !== 'developer') {
+                showNotification("Только разработчики могут загружать игры!", "error");
+                return;
+            }
+
+            const title = document.getElementById("game-title").value.trim();
+            const genre = document.getElementById("game-genre").value;
+            const desc = document.getElementById("game-description").value.trim();
+            const version = document.getElementById("game-version").value.trim() || "1.0.0";
+            const size = document.getElementById("game-size").value || "100";
+
+            if (!title || !genre || !desc) {
+                showNotification("Заполните все обязательные поля!", "error");
+                return;
+            }
+
+            // Показать прогресс
+            const progress = document.getElementById("upload-progress");
+            progress.classList.remove("hidden");
+            const bar = document.getElementById("progress-bar");
+            const percent = document.getElementById("progress-percent");
+            let p = 0;
+            const interval = setInterval(() => {
+                p += Math.floor(Math.random() * 8) + 2;
+                if (p > 100) p = 100;
+                bar.style.width = p + "%";
+                percent.textContent = p + "%";
+                if (p === 100) {
+                    clearInterval(interval);
+                    setTimeout(() => {
+                        // Создаем игру
+                        const imageInput = document.getElementById("game-cover");
+                        let image = null;
+                        if (imageInput.files && imageInput.files[0]) {
+                            const reader = new FileReader();
+                            reader.onload = function(ev) {
+                                image = ev.target.result;
+                                addGame(title, genre, desc, version, size, image);
+                            };
+                            reader.readAsDataURL(imageInput.files[0]);
+                        } else {
+                            addGame(title, genre, desc, version, size, null);
+                        }
+                        
+                        progress.classList.add("hidden");
+                        document.getElementById("upload-form").classList.add("hidden");
+                        document.getElementById("upload-success").classList.remove("hidden");
+                        showNotification("Игра успешно опубликована!", "success");
+                    }, 500);
+                }
+            }, 200);
+        });
+
+        // ---- Вход ----
+        document.getElementById("login-form").addEventListener("submit", function(e) {
+            e.preventDefault();
+            const email = document.getElementById("login-email").value.trim();
+            const password = document.getElementById("login-password").value.trim();
+            if (email && password) {
+                login(email, password);
+            }
+        });
+
+        // ---- Регистрация ----
+        document.getElementById("register-form").addEventListener("submit", function(e) {
+            e.preventDefault();
+            const username = document.getElementById("register-username").value.trim();
+            const email = document.getElementById("register-email").value.trim();
+            const password = document.getElementById("register-password").value.trim();
+            const role = document.getElementById("register-role").value;
+            const terms = document.getElementById("register-terms").checked;
+
+            if (!terms) {
+                showAuthError("Примите условия использования");
+                return;
+            }
+
+            if (username && email && password) {
+                register(username, email, password, role);
+            }
+        });
+
+        // ---- Закрытие по Escape ----
+        document.addEventListener("keydown", function(e) {
+            if (e.key === "Escape") {
+                const searchPanel = document.getElementById("search-panel");
+                if (!searchPanel.classList.contains("hidden")) {
+                    searchPanel.classList.add("hidden");
+                    document.getElementById("search-input").value = "";
+                    searchQuery = "";
+                    renderGames();
+                }
+                const modal = document.getElementById("game-modal");
+                if (!modal.classList.contains("hidden")) {
+                    modal.classList.add("hidden");
+                    document.body.style.overflow = "";
+                }
+                const mobileNav = document.getElementById("mobile-nav");
+                if (mobileNav.classList.contains("open")) {
+                    mobileNav.classList.remove("open");
+                }
+                if (!document.getElementById("auth-modal").classList.contains("hidden")) {
+                    closeAuthModal();
+                }
+            }
+        });
+
+        console.log("🎮 GameVault загружен. Игр в каталоге:", games.length);
+        console.log("👤 Текущий пользователь:", currentUser);
+    </script>
+</body>
+</html>
